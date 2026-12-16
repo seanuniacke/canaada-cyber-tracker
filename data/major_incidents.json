@@ -1,0 +1,98 @@
+[
+  {
+    "id": "ca-2026-staples-nov",
+    "date": "2026-11-05",
+    "organization": "Staples Canada (Wave 2)",
+    "sector": "Commercial & Tech",
+    "type": "Unauthorized Network Access",
+    "severity": "Critical",
+    "major": true,
+    "estImpactCad": 6200000,
+    "records": "Customer & corporate records",
+    "summary": "Second distinct 2026 security incident occurring Nov 1–5 affecting Canadian retail and enterprise accounts."
+  },
+  {
+    "id": "ca-2026-staples-early",
+    "date": "2026-03-18",
+    "organization": "Staples Canada (Wave 1)",
+    "sector": "Commercial & Tech",
+    "type": "Data Breach / Credential Exposure",
+    "severity": "High",
+    "major": true,
+    "estImpactCad": 4100000,
+    "records": "Undisclosed customer accounts",
+    "summary": "First 2026 breach affecting online storefront and customer order metadata."
+  },
+  {
+    "id": "ca-2026-indigo-yotpo",
+    "date": "2026-09-22",
+    "organization": "Indigo Books & Music (via Yotpo)",
+    "sector": "Commercial & Tech",
+    "type": "Third-Party Supply Chain Breach",
+    "severity": "High",
+    "major": true,
+    "estImpactCad": 3800000,
+    "records": "Loyalty & review profiles",
+    "summary": "Customer contact and loyalty records exposed via third-party marketing platform compromise."
+  },
+  {
+    "id": "ca-2026-waterloo",
+    "date": "2026-08-14",
+    "organization": "Region of Waterloo",
+    "sector": "Government & Public",
+    "type": "Municipal Network Intrusion",
+    "severity": "Critical",
+    "major": true,
+    "estImpactCad": 7500000,
+    "records": "Municipal & resident files",
+    "summary": "Cyber incident disrupting regional administrative systems and prompting forensic containment."
+  },
+  {
+    "id": "ca-2026-gac-nexcol",
+    "date": "2026-11-12",
+    "organization": "Global Affairs Canada (NEXCOL)",
+    "sector": "Government & Public",
+    "type": "Espionage / Cloud Portal Breach",
+    "severity": "Critical",
+    "major": true,
+    "estImpactCad": 12000000,
+    "records": "Consular & diplomatic records",
+    "summary": "Unauthorized access targeting Global Affairs Canada's NEXCOL external collaboration environment."
+  },
+  {
+    "id": "ca-2026-dnd",
+    "date": "2026-11-19",
+    "organization": "Department of National Defence (DND)",
+    "sector": "Government & Public",
+    "type": "Contractor / Portal Exposure",
+    "severity": "Critical",
+    "major": true,
+    "estImpactCad": 9500000,
+    "records": "Defence personnel & vendor data",
+    "summary": "Security breach exposing internal defence administrative and contractor-linked records."
+  },
+  {
+    "id": "ca-2026-canvas-wave",
+    "date": "2026-06-10",
+    "organization": "Canadian Universities (Canvas / Instructure Wave)",
+    "sector": "Education",
+    "type": "Third-Party EdTech Breach",
+    "severity": "Critical",
+    "major": true,
+    "estImpactCad": 8400000,
+    "records": "UBC, SFU, U of T, OCAD, Ontario Tech, Mohawk, Ivey",
+    "summary": "Multi-institution breach via third-party LMS integrations impacting major Canadian universities and colleges."
+  },
+  {
+    "id": "ca-2026-burnaby-sd",
+    "date": "2026-04-28",
+    "organization": "Burnaby School District (SD41)",
+    "sector": "Education",
+    "type": "Ransomware / Data Exfiltration",
+    "severity": "High",
+    "major": true,
+    "estImpactCad": 2900000,
+    "records": "Staff & student administrative files",
+    "summary": "District-wide IT disruption requiring system rebuilds and provincial privacy notifications."
+  }
+]

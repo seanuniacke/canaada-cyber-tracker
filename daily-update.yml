@@ -1,0 +1,38 @@
+name: Daily Canadian Cyber Incident Sync
+
+on:
+  schedule:
+    - cron: '0 9 * * *' # Runs daily at 09:00 UTC (2:00 AM MT / 4:00 AM ET)
+  workflow_dispatch:      # Allows you to click "Run workflow" manually anytime
+
+permissions:
+  contents: write
+
+jobs:
+  update-and-notify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install requests
+
+      - name: Fetch and normalize Canadian incidents
+        env:
+          RANSOMWARE_API_KEY: ${{ secrets.RANSOMWARE_API_KEY }}
+          BUTTONDOWN_API_KEY: ${{ secrets.BUTTONDOWN_API_KEY }} # Optional: for automated alerts
+        run: python scripts/fetch_data.py
+
+      - name: Commit updated data.json
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add data.json
+          git diff --quiet && git diff --staged --quiet || git commit -m "chore: update Canadian cyber incidents ($(date -u +'%Y-%m-%d'))"
+          git push

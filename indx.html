@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Canada Cybersecurity Incident Tracker (2026)</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #111827;
+      --border: #1f2937;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #3b82f6;
+      --danger: #ef4444;
+      --warn: #f59e0b;
+      --ok: #10b981;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container { max-width: 1360px; margin: 0 auto; padding: 1.5rem; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between;
+      align-items: center; gap: 1rem; margin-bottom: 1.5rem;
+      border-bottom: 1px solid var(--border); padding-bottom: 1rem;
+    }
+    h1 { margin: 0; font-size: 1.5rem; letter-spacing: -0.02em; }
+    .badge {
+      display: inline-block; padding: 0.25rem 0.65rem; border-radius: 999px;
+      font-size: 0.78rem; background: #1e293b; color: #93c5fd; border: 1px solid #334155;
+    }
+    .controls-bar {
+      display: flex; flex-wrap: wrap; gap: 0.65rem; align-items: center; margin-bottom: 1.25rem;
+    }
+    button, select, input {
+      background: var(--card); color: var(--text); border: 1px solid var(--border);
+      padding: 0.5rem 0.85rem; border-radius: 6px; font-size: 0.88rem;
+    }
+    button { cursor: pointer; font-weight: 500; }
+    button:hover { border-color: var(--accent); }
+    button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem; margin-bottom: 1.5rem;
+    }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 10px; padding: 1.15rem;
+    }
+    .kpi-label { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-size: 1.65rem; font-weight: 700; margin-top: 0.25rem; }
+    .chart-box { height: 320px; position: relative; }
+    .grid-2 { display: grid; grid-template-columns: 1fr; gap: 1.5rem; margin-bottom: 1.5rem; }
+    @media (min-width: 1024px) { .grid-2 { grid-template-columns: 2fr 1fr; } }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { text-align: left; padding: 0.75rem; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); cursor: pointer; user-select: none; }
+    th:hover { color: var(--text); }
+    tr.data-row:hover { background: #162033; cursor: pointer; }
+    .sev-Critical { color: #fca5a5; background: rgba(239,68,68,0.15); padding: 2px 8px; border-radius: 4px; font-weight: 600; }
+    .sev-High { color: #fcd34d; background: rgba(245,158,11,0.15); padding: 2px 8px; border-radius: 4px; font-weight: 600; }
+    .sev-Medium { color: #93c5fd; background: rgba(59,130,246,0.15); padding: 2px 8px; border-radius: 4px; }
+    .calc-row { margin-bottom: 0.85rem; }
+    .calc-row label { display: flex; justify-content: space-between; font-size: 0.85rem; color: var(--muted); margin-bottom: 0.25rem; }
+    .calc-row input[type="range"] { width: 100%; padding: 0; }
+    .calc-total { font-size: 1.5rem; font-weight: 700; color: #f87171; margin-top: 0.75rem; }
+    .summary-row { background: #0f172a; color: #cbd5e1; font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>Canada Cybersecurity Incident Tracker (2026)</h1>
+      <div style="color: var(--muted); font-size: 0.88rem;">National Breach & Ransomware Intelligence + Financial Risk Model</div>
+    </div>
+    <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
+      <span id="syncBadge" class="badge">Loading feed...</span>
+      <label class="badge" style="cursor: pointer;">
+        Import JSON/CSV <input type="file" id="fileImport" accept=".json,.csv" style="display:none" />
+      </label>
+      <button id="exportCsvBtn">Export CSV</button>
+    </div>
+  </header>
+
+  <div class="controls-bar">
+    <button id="scopeAllBtn" class="active">All Incidents</button>
+    <button id="scopeMajorBtn">Major Breaches Only</button>
+    <span style="color: var(--border);">|</span>
+    <button class="agg-btn" data-agg="daily">Daily</button>
+    <button class="agg-btn" data-agg="weekly">Weekly</button>
+    <button class="agg-btn active" data-agg="monthly">Monthly</button>
+    <button class="agg-btn" data-agg="yearly">Yearly</button>
+    <span style="color: var(--border);">|</span>
+    <select id="sectorFilter"><option value="">All Sectors</option></select>
+    <select id="severityFilter">
+      <option value="">All Severities</option>
+      <option value="Critical">Critical</option>
+      <option value="High">High</option>
+      <option value="Medium">Medium</option>
+    </select>
+    <input type="text" id="searchInput" placeholder="Search org, university, type..." style="min-width: 220px;" />
+  </div>
+
+  <div class="kpi-grid">
+    <div class="card"><div class="kpi-label">Filtered Incidents</div><div class="kpi-val" id="kpiCount">0</div></div>
+    <div class="card"><div class="kpi-label">Est. Financial Impact (CAD)</div><div class="kpi-val" id="kpiImpact">$0</div></div>
+    <div class="card"><div class="kpi-label">Critical Severity</div><div class="kpi-val" id="kpiCritical" style="color:#f87171;">0</div></div>
+    <div class="card"><div class="kpi-label">Top Targeted Sector</div><div class="kpi-val" id="kpiTopSector" style="font-size:1.2rem;">—</div></div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div style="font-weight: 600; margin-bottom: 0.75rem;">Incident Frequency & Estimated Financial Impact (CAD)</div>
+      <div class="chart-box"><canvas id="trendChart"></canvas></div>
+    </div>
+
+    <div class="card">
+      <div style="font-weight: 600; margin-bottom: 0.75rem;">Breach Financial Risk Calculator (CAD)</div>
+      <div class="calc-row">
+        <label><span>Exposed Records</span><strong id="lblRecords">25,000</strong></label>
+        <input type="range" id="rngRecords" min="1000" max="500000" step="1000" value="25000" />
+      </div>
+      <div class="calc-row">
+        <label><span>Downtime (Days)</span><strong id="lblDays">5</strong></label>
+        <input type="range" id="rngDays" min="1" max="30" step="1" value="5" />
+      </div>
+      <div class="calc-row">
+        <label><span>Daily Revenue ($ CAD)</span><strong id="lblRev">$45,000</strong></label>
+        <input type="range" id="rngRev" min="5000" max="500000" step="5000" value="45000" />
+      </div>
+      <div class="calc-row">
+        <label><span>Client Churn / Brand Loss (%)</span><strong id="lblChurn">8%</strong></label>
+        <input type="range" id="rngChurn" min="1" max="30" step="1" value="8" />
+      </div>
+      <div style="font-size: 0.82rem; color: var(--muted); border-top: 1px solid var(--border); padding-top: 0.65rem;">
+        <div>IR, Forensics & Legal Rebuild: <strong id="outFix" style="color:var(--text);">$0</strong></div>
+        <div>Lost Operations & Downtime: <strong id="outDown" style="color:var(--text);">$0</strong></div>
+        <div>Lost Clients & Brand Erosion: <strong id="outBrand" style="color:var(--text);">$0</strong></div>
+        <div class="calc-total">Total Exposure: <span id="outTotal">$0</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="overflow-x: auto;">
+    <table>
+      <thead>
+        <tr>
+          <th data-sort="date">Date ↕</th>
+          <th data-sort="organization">Organization ↕</th>
+          <th data-sort="sector">Sector ↕</th>
+          <th data-sort="type">Incident Type ↕</th>
+          <th data-sort="severity">Severity ↕</th>
+          <th data-sort="estImpactCad">Est. Impact (CAD) ↕</th>
+        </tr>
+      </thead>
+      <tbody id="incidentBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+const FALLBACK_DATA = [
+  { id: "ca-2026-staples-nov", date: "2026-11-05", organization: "Staples Canada (Wave 2)", sector: "Commercial & Tech", type: "Unauthorized Network Access", severity: "Critical", major: true, estImpactCad: 6200000, records: "Customer & corporate records", summary: "Second distinct 2026 security incident occurring Nov 1–5 affecting Canadian retail and enterprise accounts." },
+  { id: "ca-2026-staples-early", date: "2026-03-18", organization: "Staples Canada (Wave 1)", sector: "Commercial & Tech", type: "Data Breach / Credential Exposure", severity: "High", major: true, estImpactCad: 4100000, records: "Undisclosed customer accounts", summary: "First 2026 breach affecting online storefront and customer order metadata." },
+  { id: "ca-2026-indigo-yotpo", date: "2026-09-22", organization: "Indigo Books & Music (via Yotpo)", sector: "Commercial & Tech", type: "Third-Party Supply Chain Breach", severity: "High", major: true, estImpactCad: 3800000, records: "Loyalty & review profiles", summary: "Customer contact and loyalty records exposed via third-party marketing platform compromise." },
+  { id: "ca-2026-waterloo", date: "2026-08-14", organization: "Region of Waterloo", sector: "Government & Public", type: "Municipal Network Intrusion", severity: "Critical", major: true, estImpactCad: 7500000, records: "Municipal & resident files", summary: "Cyber incident disrupting regional administrative systems and prompting forensic containment." },
+  { id: "ca-2026-gac-nexcol", date: "2026-11-12", organization: "Global Affairs Canada (NEXCOL)", sector: "Government & Public", type: "Espionage / Cloud Portal Breach", severity: "Critical", major: true, estImpactCad: 12000000, records: "Consular & diplomatic records", summary: "Unauthorized access targeting Global Affairs Canada's NEXCOL external collaboration environment." },
+  { id: "ca-2026-dnd", date: "2026-11-19", organization: "Department of National Defence (DND)", sector: "Government & Public", type: "Contractor / Portal Exposure", severity: "Critical", major: true, estImpactCad: 9500000, records: "Defence personnel & vendor data", summary: "Security breach exposing internal defence administrative and contractor-linked records." },
+  { id: "ca-2026-canvas-wave", date: "2026-06-10", organization: "Canadian Universities (Canvas Wave)", sector: "Education", type: "Third-Party EdTech Breach", severity: "Critical", major: true, estImpactCad: 8400000, records: "UBC, SFU, U of T, OCAD, Ontario Tech, Mohawk, Ivey", summary: "Multi-institution breach via third-party LMS integrations impacting major Canadian universities." },
+  { id: "ca-2026-burnaby-sd", date: "2026-04-28", organization: "Burnaby School District (SD41)", sector: "Education", type: "Ransomware / Data Exfiltration", severity: "High", major: true, estImpactCad: 2900000, records: "Staff & student files", summary: "District-wide IT disruption requiring system rebuilds and provincial privacy notifications." }
+];
+
+let allIncidents = [...FALLBACK_DATA];
+let majorOnly = false;
+let aggMode = "monthly";
+let sortField = "date";
+let sortAsc = false;
+let expandedId = null;
+let chartInstance = null;
+
+const fmtCad = (n) => "$" + Math.round(n).toLocaleString("en-CA");
+
+function populateSectors() {
+  const sel = document.getElementById("sectorFilter");
+  const current = sel.value;
+  const sectors = [...new Set(allIncidents.map(i => i.sector).filter(Boolean))].sort();
+  sel.innerHTML = `<option value="">All Sectors</option>` + sectors.map(s => `<option value="${s}">${s}</option>`).join("");
+  sel.value = current;
+}
+
+function getFiltered() {
+  const sec = document.getElementById("sectorFilter").value;
+  const sev = document.getElementById("severityFilter").value;
+  const q = document.getElementById("searchInput").value.trim().toLowerCase();
+
+  return allIncidents.filter(item => {
+    if (majorOnly && !item.major) return false;
+    if (sec && item.sector !== sec) return false;
+    if (sev && item.severity !== sev) return false;
+    if (q && !`${item.organization} ${item.sector} ${item.type} ${item.summary}`.toLowerCase().includes(q)) return false;
+    return true;
+  }).sort((a, b) => {
+    const vA = a[sortField] ?? "";
+    const vB = b[sortField] ?? "";
+    if (typeof vA === "number") return sortAsc ? vA - vB : vB - vA;
+    return sortAsc ? String(vA).localeCompare(String(vB)) : String(vB).localeCompare(String(vA));
+  });
+}
+
+function getBucketKey(dateStr) {
+  if (!dateStr || dateStr.length < 10) return "Unknown";
+  if (aggMode === "yearly") return dateStr.slice(0, 4);
+  if (aggMode === "monthly") return dateStr.slice(0, 7);
+  if (aggMode === "daily") return dateStr;
+  const d = new Date(dateStr + "T00:00:00Z");
+  const jan1 = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  const wk = Math.ceil((((d - jan1) / 86400000) + jan1.getUTCDay() + 1) / 7);
+  return `${d.getUTCFullYear()}-W${String(wk).padStart(2, "0")}`;
+}
+
+function renderChart(rows) {
+  const buckets = {};
+  rows.forEach(r => {
+    const k = getBucketKey(r.date);
+    if (!buckets[k]) buckets[k] = { count: 0, impact: 0 };
+    buckets[k].count += 1;
+    buckets[k].impact += Number(r.estImpactCad || 0);
+  });
+
+  const labels = Object.keys(buckets).sort();
+  const counts = labels.map(l => buckets[l].count);
+  const impacts = labels.map(l => Math.round(buckets[l].impact / 1000000 * 100) / 100);
+
+  if (chartInstance) chartInstance.destroy();
+  const ctx = document.getElementById("trendChart").getContext("2d");
+  chartInstance = new Chart(ctx, {
+    type: "bar",
+    data: {
+      labels,
+      datasets: [
+        { label: "Incidents", data: counts, backgroundColor: "#3b82f6", yAxisID: "y" },
+        { label: "Est. Impact ($M CAD)", data: impacts, type: "line", borderColor: "#f59e0b", backgroundColor: "#f59e0b", tension: 0.25, yAxisID: "y1" }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      scales: {
+        x: { ticks: { color: "#9ca3af" }, grid: { color: "#1f2937" } },
+        y: { beginAtZero: true, ticks: { color: "#9ca3af" }, grid: { color: "#1f2937" }, title: { display: true, text: "Incidents", color: "#9ca3af" } },
+        y1: { beginAtZero: true, position: "right", ticks: { color: "#f59e0b" }, grid: { drawOnChartArea: false }, title: { display: true, text: "$M CAD", color: "#f59e0b" } }
+      },
+      plugins: { legend: { labels: { color: "#f3f4f6" } } }
+    }
+  });
+}
+
+function renderAll() {
+  const rows = getFiltered();
+  document.getElementById("kpiCount").textContent = rows.length.toLocaleString();
+  const totalImpact = rows.reduce((s, r) => s + Number(r.estImpactCad || 0), 0);
+  document.getElementById("kpiImpact").textContent = fmtCad(totalImpact);
+  document.getElementById("kpiCritical").textContent = rows.filter(r => r.severity === "Critical").length;
+
+  const secCounts = {};
+  rows.forEach(r => { secCounts[r.sector] = (secCounts[r.sector] || 0) + 1; });
+  const topSec = Object.entries(secCounts).sort((a, b) => b[1] - a[1])[0];
+  document.getElementById("kpiTopSector").textContent = topSec ? `${topSec[0]} (${topSec[1]})` : "—";
+
+  renderChart(rows);
+
+  const tbody = document.getElementById("incidentBody");
+  tbody.innerHTML = rows.map(r => {
+    const isExp = expandedId === r.id;
+    return `
+      <tr class="data-row" onclick="toggleExpand('${r.id}')">
+        <td>${r.date}</td>
+        <td><strong>${r.organization}</strong> ${r.major ? '<span class="badge" style="font-size:0.7rem;">Major</span>' : ''}</td>
+        <td>${r.sector}</td>
+        <td>${r.type}</td>
+        <td><span class="sev-${r.severity}">${r.severity}</span></td>
+        <td>${fmtCad(r.estImpactCad || 0)}</td>
+      </tr>
+      ${isExp ? `<tr class="summary-row"><td colspan="6"><strong>Scope / Records:</strong> ${r.records || "Unknown"} &nbsp;|&nbsp; <strong>Summary:</strong> ${r.summary || "No additional details."}</td></tr>` : ""}
+    `;
+  }).join("");
+}
+
+function toggleExpand(id) {
+  expandedId = expandedId === id ? null : id;
+  renderAll();
+}
+
+function updateCalc() {
+  const rec = Number(document.getElementById("rngRecords").value);
+  const days = Number(document.getElementById("rngDays").value);
+  const rev = Number(document.getElementById("rngRev").value);
+  const churn = Number(document.getElementById("rngChurn").value);
+
+  document.getElementById("lblRecords").textContent = rec.toLocaleString();
+  document.getElementById("lblDays").textContent = days;
+  document.getElementById("lblRev").textContent = fmtCad(rev);
+  document.getElementById("lblChurn").textContent = churn + "%";
+
+  const fixCost = 185000 + (rec * 18.5);
+  const downCost = days * rev * 0.75;
+  const brandCost = (rev * 365) * (churn / 100) * 0.45;
+
+  document.getElementById("outFix").textContent = fmtCad(fixCost);
+  document.getElementById("outDown").textContent = fmtCad(downCost);
+  document.getElementById("outBrand").textContent = fmtCad(brandCost);
+  document.getElementById("outTotal").textContent = fmtCad(fixCost + downCost + brandCost);
+}
+
+document.getElementById("scopeAllBtn").onclick = (e) => {
+  majorOnly = false;
+  e.target.classList.add("active");
+  document.getElementById("scopeMajorBtn").classList.remove("active");
+  renderAll();
+};
+document.getElementById("scopeMajorBtn").onclick = (e) => {
+  majorOnly = true;
+  e.target.classList.add("active");
+  document.getElementById("scopeAllBtn").classList.remove("active");
+  renderAll();
+};
+document.querySelectorAll(".agg-btn").forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll(".agg-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    aggMode = btn.dataset.agg;
+    renderAll();
+  };
+});
+document.querySelectorAll("th[data-sort]").forEach(th => {
+  th.onclick = () => {
+    const f = th.dataset.sort;
+    sortAsc = sortField === f ? !sortAsc : true;
+    sortField = f;
+    renderAll();
+  };
+});
+["sectorFilter", "severityFilter", "searchInput"].forEach(id => {
+  document.getElementById(id).addEventListener("input", renderAll);
+});
+["rngRecords", "rngDays", "rngRev", "rngChurn"].forEach(id => {
+  document.getElementById(id).addEventListener("input", updateCalc);
+});
+
+document.getElementById("exportCsvBtn").onclick = () => {
+  const rows = getFiltered();
+  const header = ["Date", "Organization", "Sector", "Type", "Severity", "Major", "EstImpactCAD", "Summary"];
+  const csv = [header.join(","), ...rows.map(r =>
+    [r.date, `"${r.organization}"`, `"${r.sector}"`, `"${r.type}"`, r.severity, r.major, r.estImpactCad, `"${(r.summary || "").replace(/"/g, '""')}"`].join(",")
+  )].join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+  a.download = "canada_cyber_incidents_2026.csv";
+  a.click();
+};
+
+document.getElementById("fileImport").onchange = (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    try {
+      const parsed = JSON.parse(ev.target.result);
+      const list = Array.isArray(parsed) ? parsed : (parsed.incidents || []);
+      if (list.length) {
+        allIncidents = list.map((x, idx) => ({
+          id: x.id || `imp-${idx}`,
+          date: (x.date || x.discovered || "2026-01-01").slice(0, 10),
+          organization: x.organization || x.victim || "Unknown",
+          sector: x.sector || "Commercial & Tech",
+          type: x.type || x.group || "Incident",
+          severity: x.severity || "High",
+          major: Boolean(x.major),
+          estImpactCad: Number(x.estImpactCad || 950000),
+          records: x.records || "Undisclosed",
+          summary: x.summary || x.description || ""
+        }));
+        populateSectors();
+        renderAll();
+      }
+    } catch (err) {
+      alert("Invalid JSON format.");
+    }
+  };
+  reader.readAsText(file);
+};
+
+async function init() {
+  updateCalc();
+  try {
+    const res = await fetch("./data.json", { cache: "no-store" });
+    if (res.ok) {
+      const payload = await res.json();
+      if (Array.isArray(payload.incidents) && payload.incidents.length) {
+        allIncidents = payload.incidents;
+        document.getElementById("syncBadge").textContent = `Synced: ${payload.lastUpdatedUtc} (${payload.count})`;
+      }
+    } else {
+      document.getElementById("syncBadge").textContent = "Embedded Baseline Dataset";
+    }
+  } catch {
+    document.getElementById("syncBadge").textContent = "Embedded Baseline Dataset";
+  }
+  populateSectors();
+  renderAll();
+}
+init();
+</script>
+</body>
+</html>

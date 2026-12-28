@@ -35,7 +35,7 @@ def fetch_ca_ransomware():
         print("Warning: RANSOMWARE_API_KEY not set; skipping live API pull.")
         return []
 
-    url "https://api-pro.ransomware.live/victims?country=CA"
+    url = "https://api-pro.ransomware.live/victims?country=CA"
     headers = {"X-API-KEY": API_KEY, "Accept": "application/json"}
     resp = requests.get(url, headers=headers, timeout=30)
     resp.raise_for_status()

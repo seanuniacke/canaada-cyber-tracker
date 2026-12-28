@@ -192,31 +192,44 @@ def fetch_canada_news_rss():
 
 
 def main():
-    existing = load_json(OUTPUT_FILE, {}).get("incidents", [])
+    existing_data = load_json(OUTPUT_FILE, {})
+    existing_incidents = existing_data.get("incidents", [])
+    existing_news = existing_data.get("news", [])
+
+    # Drop any old RSS/news rows that previously got mixed into existing_incidents
+    clean_existing_incidents = [
+        i for i in existing_incidents
+        if isinstance(i, dict) and not str(i.get("id", "")).startswith(("news-", "cccs-"))
+    ]
+
     curated = load_json(CURATED_FILE, [])
     live_rw = fetch_ca_ransomware()
     cccs = fetch_cccs_rss()
     news = fetch_canada_news_rss()
 
-    # Keep previously scraped news/records so older disclosures never disappear when RSS rotates
-    merged_map = {}
-    for entry in existing + curated + live_rw + cccs + news:
+    # 1. Verified incidents only (for stats, charts, and Organization table)
+    incident_map = {}
+    for entry in clean_existing_incidents + curated + live_rw:
         if isinstance(entry, dict) and entry.get("id"):
-            merged_map[entry["id"]] = entry
+            incident_map[entry["id"]] = entry
+    all_incidents = sorted(incident_map.values(), key=lambda x: x.get("date", ""), reverse=True)
 
-    all_incidents = sorted(merged_map.values(), key=lambda x: x.get("date", ""), reverse=True)
+    # 2. Separate news stories & federal advisories
+    news_map = {}
+    for entry in existing_news + cccs + news:
+        if isinstance(entry, dict) and entry.get("id"):
+            news_map[entry["id"]] = entry
+    all_news = sorted(news_map.values(), key=lambda x: x.get("date", ""), reverse=True)
 
     payload = {
         "lastUpdatedUtc": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
         "count": len(all_incidents),
-        "incidents": all_incidents
+        "newsCount": len(all_news),
+        "incidents": all_incidents,
+        "news": all_news
     }
 
     with open(OUTPUT_FILE, "w", encoding="utf-8") as f:
         json.dump(payload, f, indent=2)
 
-    print(f"Saved {len(all_incidents)} total unique incidents to {OUTPUT_FILE}.")
-
-
-if __name__ == "__main__":
-    main()
+    print(f"Saved {len(all_incidents)} incidents and {len(all_news)} news/advisory items to {OUTPUT_FILE}.")

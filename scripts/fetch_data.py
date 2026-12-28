@@ -39,7 +39,8 @@ def fetch_ca_ransomware():
     headers = {"X-API-KEY": API_KEY, "Accept": "application/json"}
     resp = requests.get(url, headers=headers, timeout=30)
     resp.raise_for_status()
-    raw_items = resp.json()
+    payload = resp.json()
+    raw_items = payload.get("victims", []) if isinstance(payload, dict) else payload
 
     normalized = []
     for item in raw_items:

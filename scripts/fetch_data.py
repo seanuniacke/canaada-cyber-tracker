@@ -11,6 +11,7 @@ import requests
 API_KEY = os.environ.get("RANSOMWARE_API_KEY", "")
 OUTPUT_FILE = "data.json"
 CURATED_FILE = "data/major_incidents.json"
+ACTIVE_YEARS = ("2026", "2027")
 
 HEADERS = {"User-Agent": "CanadaCyberTracker/1.0 (+https://github.com)"}
 
@@ -49,7 +50,10 @@ def infer_sector(name: str, desc: str) -> str:
         return "Education"
     if any(k in text for k in ["hospital", "health", "clinic", "medical", "dental", "care"]):
         return "Healthcare"
-    if any(k in text for k in ["city of", "town of", "region of", "government", "ministry", "municipal", "alberta", "ontario", "quebec", "canada", "police", "elections", "cyber centre"]):
+    if any(k in text for k in [
+        "city of", "town of", "region of", "government", "ministry", "municipal",
+        "alberta", "ontario", "quebec", "canada", "police", "elections", "cyber centre"
+    ]):
         return "Government & Public"
     if any(k in text for k in ["financial", "wealth", "insurance", "bank", "credit", "capital", "accounting"]):
         return "Financial & Insurance"
@@ -79,7 +83,7 @@ def fetch_ca_ransomware():
         if not isinstance(item, dict):
             continue
         discovered = (item.get("discovered") or item.get("attackdate") or "")[:10]
-        if not discovered.startswith("2026"):
+        if not discovered.startswith(ACTIVE_YEARS):
             continue
 
         victim = item.get("victim") or item.get("post_title") or "Unknown Canadian Entity"
@@ -120,7 +124,7 @@ def fetch_cccs_rss():
             link = (entry.findtext("link") or "").strip()
             desc = strip_html(entry.findtext("description") or "")
             pub_date = parse_rss_date(entry.findtext("pubDate") or "")
-            if not pub_date.startswith("2026"):
+            if not pub_date.startswith(ACTIVE_YEARS):
                 continue
 
             is_alert = "alert" in title.lower()
@@ -134,6 +138,7 @@ def fetch_cccs_rss():
                 "major": is_alert,
                 "estImpactCad": 0,
                 "records": "Official federal bulletin",
+                "url": link,
                 "summary": f"{desc[:260]} ({link})" if link else desc[:300]
             })
     except Exception as e:
@@ -161,7 +166,7 @@ def fetch_canada_news_rss():
                 link = (entry.findtext("link") or "").strip()
                 pub_date = parse_rss_date(entry.findtext("pubDate") or "")
                 source = entry.findtext("source") or "Canadian News"
-                if not pub_date.startswith("2026"):
+                if not pub_date.startswith(ACTIVE_YEARS):
                     continue
 
                 norm_key = title.lower()[:60]
@@ -169,7 +174,6 @@ def fetch_canada_news_rss():
                     continue
                 seen.add(norm_key)
 
-                # Clean trailing " - Source Name" from Google News titles
                 clean_title = title.rsplit(" - ", 1)[0].strip() if " - " in title else title
                 sector = infer_sector(clean_title, "")
 
@@ -183,6 +187,7 @@ def fetch_canada_news_rss():
                     "major": True,
                     "estImpactCad": 2500000,
                     "records": f"Source: {source}",
+                    "url": link,
                     "summary": f"Reported by {source} on {pub_date}. Full coverage: {link}"
                 })
         except Exception as e:
@@ -233,3 +238,7 @@ def main():
         json.dump(payload, f, indent=2)
 
     print(f"Saved {len(all_incidents)} incidents and {len(all_news)} news/advisory items to {OUTPUT_FILE}.")
+
+
+if __name__ == "__main__":
+    main()

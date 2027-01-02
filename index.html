@@ -270,12 +270,22 @@
   <div class="container">
     <header>
       <div>
-        <h1>🍁 Canada Cybersecurity Incident Tracker (2026)</h1>
+        <h1>Canada Cybersecurity Incident Tracker (2026)</h1>
         <p class="subtitle">Automated dashboard tracking Canadian ransomware, disclosed breaches, and federal advisories</p>
       </div>
       <div style="display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center;">
         <span class="meta-badge" id="lastUpdated">Loading data...</span>
-        <button onclick="exportCSV()">Export CSV</button>
+        <button type="button" onclick="forceReloadData()">Refresh Data</button>
+        <a
+          href="https://github.com/seanuniacke/canaada-cyber-tracker/actions"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="meta-badge"
+          style="text-decoration: none;"
+        >
+          Actions Log
+        </a>
+        <button type="button" onclick="exportCSV()">Export CSV</button>
         <label style="cursor: pointer; background: var(--surface); border: 1px solid var(--border); padding: 0.45rem 0.75rem; border-radius: 6px; font-size: 0.82rem;">
           Import JSON/CSV
           <input type="file" id="importFile" accept=".json,.csv" style="display: none;" onchange="handleImport(event)" />
@@ -358,12 +368,12 @@
         <table>
           <thead>
             <tr>
-              <th onclick="sortBy('date')">Date ↕</th>
-              <th onclick="sortBy('organization')">Organization ↕</th>
-              <th onclick="sortBy('sector')">Sector ↕</th>
-              <th onclick="sortBy('type')">Incident Type ↕</th>
-              <th onclick="sortBy('severity')">Severity ↕</th>
-              <th onclick="sortBy('estImpactCad')">Est. Impact (CAD) ↕</th>
+              <th onclick="sortBy('date')">Date</th>
+              <th onclick="sortBy('organization')">Organization</th>
+              <th onclick="sortBy('sector')">Sector</th>
+              <th onclick="sortBy('type')">Incident Type</th>
+              <th onclick="sortBy('severity')">Severity</th>
+              <th onclick="sortBy('estImpactCad')">Est. Impact (CAD)</th>
             </tr>
           </thead>
           <tbody id="incidentTableBody">
@@ -429,9 +439,9 @@
           </p>
         </div>
         <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-          <button class="news-filter-btn" data-filter="all" onclick="renderNews('all')">All</button>
-          <button class="news-filter-btn" data-filter="news" onclick="renderNews('news')">News Stories</button>
-          <button class="news-filter-btn" data-filter="cccs" onclick="renderNews('cccs')">CCCS Advisories</button>
+          <button type="button" class="news-filter-btn" data-filter="all" onclick="renderNews('all')">All</button>
+          <button type="button" class="news-filter-btn" data-filter="news" onclick="renderNews('news')">News Stories</button>
+          <button type="button" class="news-filter-btn" data-filter="cccs" onclick="renderNews('cccs')">CCCS Advisories</button>
         </div>
       </div>
       <div id="newsFeed" class="news-grid"></div>
@@ -442,12 +452,12 @@
       <div style="flex: 2; min-width: 280px;">
         <div style="font-weight: 600; margin-bottom: 0.6rem;">Official Canadian Cybersecurity Resources</div>
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 0.5rem; font-size: 0.85rem;">
-          <a href="https://www.cyber.gc.ca/en" target="_blank" rel="noopener noreferrer">🍁 Canadian Centre for Cyber Security (CCCS)</a>
-          <a href="https://www.cyber.gc.ca/en/alerts-advisories" target="_blank" rel="noopener noreferrer">⚠️ CCCS Alerts &amp; Security Advisories</a>
-          <a href="https://www.getcybersafe.gc.ca/en" target="_blank" rel="noopener noreferrer">🛡️ Get Cyber Safe (Government of Canada)</a>
-          <a href="https://antifraudcentre-centreantifraude.ca/index-eng.htm" target="_blank" rel="noopener noreferrer">📞 Canadian Anti-Fraud Centre (CAFC)</a>
-          <a href="https://www.priv.gc.ca/en/report-a-concern/report-a-privacy-breach-at-your-business/" target="_blank" rel="noopener noreferrer">📜 Office of the Privacy Commissioner (PIPEDA)</a>
-          <a href="https://www.rcmp-grc.gc.ca/en/nc3" target="_blank" rel="noopener noreferrer">🔍 RCMP National Cybercrime Coordination Centre</a>
+          <a href="https://www.cyber.gc.ca/en" target="_blank" rel="noopener noreferrer">Canadian Centre for Cyber Security (CCCS)</a>
+          <a href="https://www.cyber.gc.ca/en/alerts-advisories" target="_blank" rel="noopener noreferrer">CCCS Alerts &amp; Security Advisories</a>
+          <a href="https://www.getcybersafe.gc.ca/en" target="_blank" rel="noopener noreferrer">Get Cyber Safe (Government of Canada)</a>
+          <a href="https://antifraudcentre-centreantifraude.ca/index-eng.htm" target="_blank" rel="noopener noreferrer">Canadian Anti-Fraud Centre (CAFC)</a>
+          <a href="https://www.priv.gc.ca/en/report-a-concern/report-a-privacy-breach-at-your-business/" target="_blank" rel="noopener noreferrer">Office of the Privacy Commissioner (PIPEDA)</a>
+          <a href="https://www.rcmp-grc.gc.ca/en/nc3" target="_blank" rel="noopener noreferrer">RCMP National Cybercrime Coordination Centre</a>
         </div>
       </div>
 
@@ -461,7 +471,7 @@
           class="btn-primary"
           style="display: inline-block; text-align: center; padding: 0.55rem 0.9rem; border-radius: 6px; text-decoration: none; font-size: 0.85rem; color: #fff;"
         >
-          ✉️ Contact Tracker Maintainer
+          Contact Tracker Maintainer
         </a>
       </div>
     </footer>
@@ -481,31 +491,54 @@
       maximumFractionDigits: 0
     });
 
+    function applyDataset(data) {
+      document.getElementById("lastUpdated").textContent =
+        `Last synced: ${data.lastUpdatedUtc || "Unknown"}`;
+
+      allIncidents = Array.isArray(data.incidents) ? data.incidents : [];
+      newsItems = Array.isArray(data.news) ? data.news : [];
+
+      if (!newsItems.length) {
+        newsItems = allIncidents.filter(i =>
+          String(i.id || "").startsWith("news-") || String(i.id || "").startsWith("cccs-")
+        );
+        allIncidents = allIncidents.filter(i =>
+          !String(i.id || "").startsWith("news-") && !String(i.id || "").startsWith("cccs-")
+        );
+      }
+
+      applyFilters();
+      renderNews("all");
+    }
+
+    async function fetchLatestDataset() {
+      const res = await fetch(`data.json?cb=${Date.now()}`, { cache: "no-store" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json();
+    }
+
     async function loadData() {
       try {
-        const res = await fetch("data.json?t=" + Date.now());
-        if (!res.ok) throw new Error("Failed to load data.json");
-        const data = await res.json();
-
-        document.getElementById("lastUpdated").textContent =
-          `Last synced: ${data.lastUpdatedUtc || "Unknown"}`;
-
-        allIncidents = Array.isArray(data.incidents) ? data.incidents : [];
-        newsItems = Array.isArray(data.news) ? data.news : [];
-
-        // If data.json still has mixed news/cccs inside incidents (before fetch_data.py re-runs)
-        if (!newsItems.length) {
-          newsItems = allIncidents.filter(i => String(i.id || "").startsWith("news-") || String(i.id || "").startsWith("cccs-"));
-          allIncidents = allIncidents.filter(i => !String(i.id || "").startsWith("news-") && !String(i.id || "").startsWith("cccs-"));
-        }
-
-        applyFilters();
-        renderNews("all");
+        const data = await fetchLatestDataset();
+        applyDataset(data);
       } catch (err) {
         console.error(err);
         document.getElementById("lastUpdated").textContent = "Could not load data.json";
         document.getElementById("incidentTableBody").innerHTML =
           `<tr><td colspan="6" style="color: #fca5a5; text-align: center;">No data.json found yet. Run the GitHub Action or import a file above.</td></tr>`;
+      }
+    }
+
+    async function forceReloadData() {
+      const badge = document.getElementById("lastUpdated");
+      const prev = badge.textContent;
+      badge.textContent = "Refreshing data.json...";
+      try {
+        const data = await fetchLatestDataset();
+        applyDataset(data);
+      } catch (err) {
+        console.error(err);
+        badge.textContent = `${prev} (refresh failed)`;
       }
     }
 
@@ -560,7 +593,7 @@
 
       tbody.innerHTML = filteredIncidents.map(item => `
         <tr>
-          <td style="white-space: nowrap; color: var(--muted);">${item.date || ""}</td>
+          <td style="white-space: nowrap; color: var(--muted);">${escapeHtml(item.date || "")}</td>
           <td>
             <div style="font-weight: 600;">
               ${escapeHtml(item.organization || "Unknown")}
@@ -681,12 +714,12 @@
         return `
           <div class="news-card">
             <div style="display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--muted);">
-              <span>${isCccs ? "🍁 Federal Advisory" : "📰 News Story"}</span>
+              <span>${isCccs ? "Federal Advisory" : "News Story"}</span>
               <span>${escapeHtml(item.date || "")}</span>
             </div>
             <div style="font-weight: 600; font-size: 0.92rem; line-height: 1.35;">${escapeHtml(title)}</div>
             <div style="font-size: 0.78rem; color: var(--muted);">${escapeHtml(item.type || "")}</div>
-            ${link ? `<a href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer">Read full source →</a>` : ""}
+            ${link ? `<a href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer">Read full source -&gt;</a>` : ""}
           </div>
         `;
       }).join("");

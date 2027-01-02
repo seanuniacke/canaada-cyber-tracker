@@ -708,7 +708,7 @@
       container.innerHTML = items.map(item => {
         const isCccs = String(item.id || "").startsWith("cccs-");
         const urlMatch = (item.summary || "").match(/https?:\/\/[^\s)]+/);
-        const link = urlMatch ? urlMatch[0] : "";
+        const link = item.url || (urlMatch ? urlMatch[0] : "");
         const title = (item.organization || "").replace(/^CCCS:\s*/, "");
 
         return `
